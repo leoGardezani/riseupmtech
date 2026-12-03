@@ -272,7 +272,7 @@ function desdUpdateKvStepVisibility(){
   const promptNote = document.getElementById('desdTextPromptNote');
   if(kvWrap) kvWrap.style.display = allText ? 'none' : '';
   if(note) note.style.display = allText ? '' : 'none';
-  if(promptWrap) promptWrap.style.display = allText ? 'none' : '';
+  if(promptWrap) promptWrap.style.display = '';  // Search também usa o prompt (direção do anúncio)
   if(promptNote) promptNote.style.display = allText ? '' : 'none';
 }
 
@@ -463,7 +463,14 @@ async function desdGenerateAiVariants(){
         // própria brand_instructions automaticamente a partir delas, sem
         // expor prompt livre nenhum pro usuário (ele nunca vê/edita esse
         // texto, só o resultado final).
-        body.brand_instructions = `Gere headlines e descriptions de anúncio de pesquisa (Google Ads Search) altamente relevantes para estas palavras-chave, sem inventar tema fora delas: ${searchKeywords.join(', ')}.`;
+        // O backend coloca na frente o contexto da linha (marca, produto,
+        // campanha). Aqui vai o que o usuário escreveu no prompt (se houver)
+        // + as keywords só como tema de busca — antes só as keywords iam, e
+        // o texto saía sobre o assunto delas (incluindo marcas concorrentes),
+        // sem relação com o produto.
+        const dir = promptText.trim();
+        body.brand_instructions = (dir ? `Direção do anunciante: ${dir}\n\n` : '')
+          + `Palavras-chave de busca implementadas (use só como tema; não copie nomes de outras marcas): ${searchKeywords.join(', ')}.`;
       } else {
         body.blob_path = desdState.blobPath;
         body.brand_instructions = promptText;
