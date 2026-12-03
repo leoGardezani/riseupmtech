@@ -102,6 +102,7 @@ RU.initWorkspaceSelect = async function(selectEl, onChange){
   }catch(e){ failed = true; }
   if(failed){ selectEl.innerHTML = '<option value="">Não foi possível carregar os planos</option>'; onChange('', 'error'); return; }
   if(!list.length){ selectEl.innerHTML = '<option value="">Nenhum plano de mídia criado</option>'; onChange('', 'nows'); return; }
+  RU.wsMeta = {}; list.forEach(w => { RU.wsMeta[w.workspace_id] = { created_at: w.created_at || '' }; });
   selectEl.innerHTML = list.map(w => '<option value="' + _escHtml(w.workspace_id) + '">' + _escHtml(w.client_name || w.workspace_id) + '</option>').join('');
   const saved = RU.getWs();
   selectEl.value = list.some(w => w.workspace_id === saved) ? saved : list[0].workspace_id;

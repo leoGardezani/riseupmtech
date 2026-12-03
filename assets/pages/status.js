@@ -46,18 +46,34 @@ function renderGantt(){
     wrap.innerHTML = stEmpty(STATUS_ROWS.length ? 'Nenhuma linha com data de início e fim para mostrar na linha do tempo.' : stMessage());
     return;
   }
-  const DAY = 86400000, TOTAL = 31, TODAY_IDX = 14;
+  // A linha do tempo segue o plano: começa na data de criação do plano de mídia
+  // (ou na primeira data de início, se for anterior) e vai até a última data de fim.
+  const DAY = 86400000;
+  const wsId = document.getElementById('stWorkspace').value;
+  const created = RU.parseDate((RU.wsMeta && RU.wsMeta[wsId] && RU.wsMeta[wsId].created_at) || '');
+  let first = Math.min.apply(null, dated.map(s => RU.parseDate(s.start).getTime()));
+  const last = Math.max.apply(null, dated.map(s => RU.parseDate(s.end).getTime()));
+  if(created) first = Math.min(first, created.getTime());
+  const start0 = new Date(first);
+  const spanDays = Math.max(14, Math.round((last - first) / DAY) + 1);
+  // até ~6 semanas: uma coluna por dia; acima disso: uma coluna por semana
+  const UNIT = spanDays <= 45 ? 1 : 7;
+  const cols = Math.ceil(spanDays / UNIT);
+  const TOTAL = cols * UNIT;
   const t0 = new Date(); t0.setHours(0,0,0,0);
-  const start0 = new Date(t0.getTime() - TODAY_IDX * DAY);
-  const days = Array.from({length: TOTAL}, (_, i) => new Date(start0.getTime() + i * DAY));
-  const todayPct = ((TODAY_IDX + 0.5) / TOTAL) * 100;
+  const todayOff = Math.round((t0 - start0) / DAY);
+  const todayVisible = todayOff >= 0 && todayOff < TOTAL;
+  const todayPct = todayVisible ? ((todayOff + 0.5) / TOTAL) * 100 : -1;
+  const fmtDM = d => d.getDate() + '/' + String(d.getMonth()+1).padStart(2,'0');
   const groups = {};
   dated.forEach(s => { (groups[s.camp] = groups[s.camp] || []).push(s); });
   let html = '<div class="gantt-header"><div class="gantt-col-info">Criativo</div><div class="gantt-timeline">';
-  days.forEach((d, i) => {
-    const lbl = i === TODAY_IDX ? 'HOJE' : d.getDate() + '/' + String(d.getMonth()+1).padStart(2,'0');
-    html += '<div class="gantt-day' + (i === TODAY_IDX ? ' today' : '') + '">' + lbl + '</div>';
-  });
+  for(let i = 0; i < cols; i++){
+    const d = new Date(start0.getTime() + i * UNIT * DAY);
+    const isToday = todayVisible && todayOff >= i * UNIT && todayOff < (i + 1) * UNIT;
+    const lbl = isToday && UNIT === 1 ? 'HOJE' : fmtDM(d);
+    html += '<div class="gantt-day' + (isToday ? ' today' : '') + '"' + (UNIT > 1 ? ' title="semana de ' + fmtDM(d) + '"' : '') + '>' + lbl + '</div>';
+  }
   html += '</div></div>';
   Object.entries(groups).forEach(([camp, items]) => {
     html += '<div class="gantt-group-header"><div class="gg-title">' + _escHtml(camp) + '</div>'
@@ -73,7 +89,7 @@ function renderGantt(){
         + '<div class="gr-meta"><span>' + _escHtml(s.plat) + '</span>' + badgeH(s.status) + '</div>'
         + ((s.format || s.size) ? '<div class="gr-meta"><span>' + _escHtml([s.format, s.size].filter(Boolean).join(' · ')) + '</span></div>' : '')
         + '<div class="gr-dates">' + RU.fmtDate(s.start) + ' → ' + RU.fmtDate(s.end) + '</div></div>'
-        + '<div class="gantt-bar-area"><div class="gantt-today-line" style="left:' + todayPct + '%"></div>'
+        + '<div class="gantt-bar-area">' + (todayVisible ? '<div class="gantt-today-line" style="left:' + todayPct + '%"></div>' : '')
         + (outside
             ? '<div style="position:absolute;left:8px;top:50%;transform:translateY(-50%);font-family:var(--mono);font-size:9px;color:var(--ink-muted)">fora da janela · ' + RU.fmtDate(s.start) + ' → ' + RU.fmtDate(s.end) + '</div>'
             : '<div class="gantt-bar ' + (s.status === 'finished' ? 'implemented' : s.status) + '" style="left:' + leftPct + '%;width:' + widthPct + '%">' + (s.id !== '—' ? _escHtml(s.id) : _escHtml(s.rawStatus || s.status)) + '</div>')
