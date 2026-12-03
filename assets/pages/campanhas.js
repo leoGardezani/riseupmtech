@@ -156,7 +156,7 @@ async function connRenderAccountMounts(workspaceId, backendStatus){
     el.innerHTML = '<select class="fs_" id="' + selectId + '" style="font-size:10px;padding:6px 22px 6px 8px" '
       + 'onchange="' + onchangeCall + '">'
       + '<option value="">Selecione…</option>'
-      + accounts.map(a => '<option value="' + a.id + '"' + (a.id === selectedVal ? ' selected' : '') + '>' + _escHtml(a.name || a.id) + '</option>').join('')
+      + accounts.map(a => '<option value="' + a.id + '"' + (a.id === selectedVal ? ' selected' : '') + '>' + _escHtml(a.name && a.name !== a.id ? a.name + ' (' + a.id + ')' : (a.name || a.id)) + '</option>').join('')
       + '</select>';
   }
   // TikTok — carrega o seletor de Perfil/Identidade depois do loop
