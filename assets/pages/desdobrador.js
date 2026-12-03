@@ -122,10 +122,10 @@ async function desdLoadQueue(){
   const tbody = document.getElementById('desdQueueTable');
   if(!desdWorkspaceId){
     DESD_QUEUE = [];
-    if(tbody) tbody.innerHTML = '<tr><td colspan="6" style="text-align:center;color:var(--ink-muted);font-family:var(--mono);font-size:11px;padding:20px">Selecione um workspace acima</td></tr>';
+    if(tbody) tbody.innerHTML = '<tr><td colspan="7" style="text-align:center;color:var(--ink-muted);font-family:var(--mono);font-size:11px;padding:20px">Selecione um workspace acima</td></tr>';
     return;
   }
-  if(tbody) tbody.innerHTML = '<tr><td colspan="6" style="text-align:center;color:var(--ink-muted);font-family:var(--mono);font-size:11px;padding:20px">Carregando fila...</td></tr>';
+  if(tbody) tbody.innerHTML = '<tr><td colspan="7" style="text-align:center;color:var(--ink-muted);font-family:var(--mono);font-size:11px;padding:20px">Carregando fila...</td></tr>';
   try{
     const res = await fetch(API_BASE + '/desdobrador/queue?workspace_id=' + encodeURIComponent(desdWorkspaceId), { headers: authHeaders() });
     if(!res.ok) throw new Error('backend indisponível');
@@ -133,7 +133,7 @@ async function desdLoadQueue(){
     DESD_QUEUE = data.queue || [];
   }catch(e){
     DESD_QUEUE = [];
-    if(tbody) tbody.innerHTML = '<tr><td colspan="6" style="text-align:center;color:var(--danger);font-family:var(--mono);font-size:11px;padding:20px">Não foi possível carregar a fila — verifique login/conexão.</td></tr>';
+    if(tbody) tbody.innerHTML = '<tr><td colspan="7" style="text-align:center;color:var(--danger);font-family:var(--mono);font-size:11px;padding:20px">Não foi possível carregar a fila — verifique login/conexão.</td></tr>';
     return;
   }
   // Não bloqueia a fila se essa chamada falhar — fallback pro group.rows.length
@@ -153,19 +153,52 @@ function renderDesdQueue(){
   if(!tbody) return;
   const allCb = document.getElementById('desdSelectAllCheckbox');
   if(allCb) allCb.checked = DESD_QUEUE.length > 0 && DESD_QUEUE.every(r => desdState.selectedRowIds.has(r.row_id));
+  const sumEl = document.getElementById('desdQueueSummary');
   if(!DESD_QUEUE.length){
-    tbody.innerHTML = '<tr><td colspan="6" style="text-align:center;color:var(--ink-muted);font-family:var(--mono);font-size:11px;padding:20px">Fila vazia — todas as peças pendentes já foram desdobradas</td></tr>';
+    tbody.innerHTML = '<tr><td colspan="7" style="text-align:center;color:var(--ink-muted);font-family:var(--mono);font-size:11px;padding:20px">Nenhuma peça pendente neste workspace — só entram linhas com campanha e grupo de anúncios já criados na plataforma e sem criativo (nome do criativo vazio no plano).</td></tr>';
+    if(sumEl) sumEl.textContent = '';
     return;
   }
-  tbody.innerHTML = DESD_QUEUE.map(r => `
+  tbody.innerHTML = DESD_QUEUE.map(r => {
+    const f = desdPieceInfo(r);
+    return `
     <tr class="desd-queue-row${desdState.selectedRowIds.has(r.row_id)?' active':''}" onclick="desdToggleQueueRow('${r.row_id}')">
       <td><input type="checkbox" class="desd-queue-check" ${desdState.selectedRowIds.has(r.row_id)?'checked':''} onclick="event.stopPropagation();desdToggleQueueRow('${r.row_id}')"></td>
       <td class="td-bold" data-label="Campanha">${_escHtml(r.campaign_name)}</td>
       <td class="td-mono" data-label="Marca">${_escHtml(r.brand)}</td>
       <td class="td-mono" data-label="Plataforma">${_escHtml(r.source)}</td>
-      <td class="td-mono" data-label="Formato pedido">${_escHtml(r.creative_size)}</td>
+      <td class="td-mono" data-label="Peça">${_escHtml(f.tipo)}</td>
+      <td class="td-mono" data-label="Formato pedido">${_escHtml(f.formato)}</td>
       <td class="td-mono" data-label="Entrega">${_escHtml(r.delivery_date || '')}</td>
-    </tr>`).join('');
+    </tr>`;
+  }).join('');
+  // Resumo: quantas peças faltam, por plataforma e tipo.
+  if(sumEl){
+    const cont = {};
+    DESD_QUEUE.forEach(r => { const k = (r.source || '?') + ' · ' + desdPieceInfo(r).tipo.toLowerCase(); cont[k] = (cont[k] || 0) + 1; });
+    sumEl.textContent = DESD_QUEUE.length + ' peça(s) pendente(s): ' + Object.entries(cont).map(([k, n]) => n + '× ' + k).join(' · ');
+  }
+}
+
+// Descreve o que a linha pede, em palavras: tipo da peça (imagem/vídeo/texto)
+// e o formato — o creative_size cru da planilha pode ser uma razão estranha
+// (ex: "0,386" no TikTok) ou "na" (texto), que não diz nada pra quem opera.
+function desdPieceInfo(r){
+  const type = String(r.creative_type || '').toLowerCase();
+  const src = String(r.source || '').toLowerCase();
+  const num = v => { const n = parseInt(String(v || '').replace(/\D/g, ''), 10); return isNaN(n) ? null : n; };
+  const w = num(r.creative_width), h = num(r.creative_length);
+  const dims = (w && h) ? `${w}×${h}` : '';
+  const na = v => !v || String(v).toLowerCase() === 'na';
+  if(src === 'tiktok' || type.includes('video') || type.includes('vídeo')){
+    const dur = na(r.creative_watch_time) ? '' : ` · ${r.creative_watch_time}`;
+    return { tipo: 'Vídeo', formato: (dims || 'vertical 9:16') + dur };
+  }
+  if(type === 'text' || type === 'texto'){
+    return { tipo: 'Texto (RSA)', formato: na(r.creative_max_char) ? 'títulos e descrições' : String(r.creative_max_char) };
+  }
+  const size = na(r.creative_size) ? '' : String(r.creative_size);
+  return { tipo: 'Imagem', formato: [size, dims].filter(Boolean).join(' · ') || '—' };
 }
 
 // Novo nesta sessão (pedido do Leonardo) — checkbox "selecionar tudo" no
