@@ -76,6 +76,15 @@ j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
         <div style="font-family:var(--mono);font-size:9px;color:var(--ink-muted);margin-top:6px;line-height:1.6">// pode levar 1-2 min por grupo — cada grupo recebe sua própria leva de variações, uma por linha</div>
         <div id="desdAiStatus" style="margin-top:10px"></div>
         <div id="desdAiGroupsContainer" style="margin-top:12px"></div>
+
+        <!-- Textos dos anúncios (Meta, TikTok, LinkedIn, Google display/vídeo): gerar, revisar e editar antes de enviar -->
+        <div id="desdCopyPanel" style="display:none;margin-top:16px;border:1px solid var(--line);padding:14px">
+          <div class="desd-step-lbl" style="margin-bottom:8px">Textos dos anúncios</div>
+          <div class="fg"><label class="fl">Orientação pra IA (opcional)</label><input class="fi" id="desdCopyInstructions" placeholder="ex: tom direto, fale do lançamento, sem emoji"></div>
+          <button class="btn-full" id="desdCopyBtn" onclick="desdGenerateCopies()">✦ Gerar textos com IA</button>
+          <div id="desdCopyStatus" style="margin-top:8px;font-family:var(--mono);font-size:10px;color:var(--ink-muted);line-height:1.6"></div>
+          <div id="desdCopyRows" style="margin-top:10px"></div>
+        </div>
       </div>
 
       <!-- COLUNA DIREITA: prompt + CTA + metadata -->

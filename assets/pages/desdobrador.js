@@ -33,6 +33,8 @@ let desdState = {
   groups: {},
   ctaText: 'Saiba mais',
   ctaColor: '#0d0d0d',
+  // Texto dos anúncios revisado na tela: { row_id: {headline, primary_text, limits, single_text, platform} }
+  copies: {},
 };
 
 // Chave de agrupamento — os mesmos 4 campos que já formam o row_id (ver
@@ -584,6 +586,11 @@ async function desdGenerateAiVariants(){
 // linhas do grupo, cada uma com um <select> mostrando/permitindo trocar
 // qual variação está atribuída a ela.
 function desdRenderAiVariantGrid(){
+  desdRenderAiVariantGridCore();
+  desdRenderCopyPanel();
+}
+
+function desdRenderAiVariantGridCore(){
   const container = document.getElementById('desdAiGroupsContainer');
   if(!container) return;
   const keys = Object.keys(desdState.groups);
@@ -979,6 +986,8 @@ async function desdSubmit(){
         ai_variants: aiVariants,
         text_ad_headlines: textAdHeadlines,
         text_ad_descriptions: textAdDescriptions,
+        ad_copy: desdCollectCopies(rowIds),
+        copy_instructions: (document.getElementById('desdCopyInstructions') || {}).value || '',
         ai_cta_text: desdState.ctaText || '',
         ai_cta_color: desdState.ctaColor || '#0d0d0d',
       }),
@@ -988,6 +997,7 @@ async function desdSubmit(){
     toast('✓ ' + (data.total || rowIds.length) + ' peça(s) enviada(s) — na fila real de Aguardando Aprovação', 'ok');
     rowIds.forEach(rid => desdState.selectedRowIds.delete(rid));
     desdState.groups = {};
+    desdState.copies = {};
     document.getElementById('desdCreativeName').value = '';
     await desdLoadQueue();
     desdRenderAiVariantGrid();
@@ -1027,3 +1037,97 @@ RU.ready(() => {
   RU.workspaceRefreshers.push(desdLoadWorkspaces);
   desdLoadWorkspaces();
 });
+
+
+// ── Textos dos anúncios — gerar com IA (POST /desdobrador/ad-copy, não grava
+// nada), revisar/editar aqui e mandar o que está na tela junto com o submit
+// (ad_copy). Linhas de Search/RSA têm fluxo próprio e ficam de fora. ──
+function desdCopyRowIds(){
+  const ids = [];
+  Object.keys(desdState.groups).forEach(key => {
+    const g = desdState.groups[key];
+    if(g.kind === 'text') return;
+    g.rows.forEach(r => ids.push(r.row_id));
+  });
+  return ids;
+}
+
+function desdRenderCopyPanel(){
+  const panel = document.getElementById('desdCopyPanel');
+  if(!panel) return;
+  const ids = desdCopyRowIds();
+  panel.style.display = ids.length ? '' : 'none';
+  if(!ids.length) return;
+  const rowsEl = document.getElementById('desdCopyRows');
+  const byId = {};
+  Object.keys(desdState.groups).forEach(k => desdState.groups[k].rows.forEach(r => { byId[r.row_id] = r; }));
+  rowsEl.innerHTML = ids.map(rid => {
+    const c = desdState.copies[rid];
+    if(!c) return '<div style="font-family:var(--mono);font-size:10px;color:var(--ink-muted);padding:6px 0">' + _escHtml((byId[rid] || {}).source || '') + ' · ' + _escHtml(rid.slice(0, 8)) + ' — sem texto ainda (a IA gera automaticamente no envio se ficar vazio)</div>';
+    const lim = c.limits || {};
+    const one = c.single_text;
+    const field = (name, label, value, max, multiline) => {
+      const common = 'class="fi" style="width:100%" data-row="' + _escHtml(rid) + '" data-field="' + name + '" oninput="desdOnCopyInput(this,' + (max || 0) + ')"';
+      const input = multiline
+        ? '<textarea ' + common + ' rows="2" style="resize:vertical;width:100%">' + _escHtml(value || '') + '</textarea>'
+        : '<input ' + common + ' value="' + _escHtml(value || '') + '">';
+      return '<div class="fg" style="margin-bottom:6px"><label class="fl">' + label + ' <span id="cc_' + rid + '_' + name + '" style="font-family:var(--mono);font-size:9px;color:var(--ink-muted)">' + String((value || '').length) + '/' + max + '</span></label>' + input + '</div>';
+    };
+    return '<div style="border-top:1px solid var(--line);padding:8px 0">'
+      + '<div style="font-family:var(--mono);font-size:10px;color:var(--ink-muted);margin-bottom:4px">' + _escHtml((byId[rid] || {}).source || c.platform || '') + ' · ' + _escHtml((byId[rid] || {}).creative_type || '') + ' · ' + _escHtml(rid.slice(0, 8)) + '</div>'
+      + (one ? '' : field('headline', 'Headline', c.headline, lim.headline, false))
+      + field('primary_text', one ? 'Texto do anúncio' : 'Texto', c.primary_text, lim.primary_text, true)
+      + '</div>';
+  }).join('');
+}
+
+function desdOnCopyInput(el, max){
+  const rid = el.getAttribute('data-row'), field = el.getAttribute('data-field');
+  const c = desdState.copies[rid]; if(!c) return;
+  c[field] = el.value;
+  const counter = document.getElementById('cc_' + rid + '_' + field);
+  if(counter){
+    counter.textContent = el.value.length + '/' + max;
+    counter.style.color = el.value.length > max ? 'var(--danger)' : 'var(--ink-muted)';
+  }
+}
+
+async function desdGenerateCopies(){
+  const ids = desdCopyRowIds();
+  if(!ids.length) return;
+  const btn = document.getElementById('desdCopyBtn'), st = document.getElementById('desdCopyStatus');
+  if(btn){ btn.disabled = true; btn.textContent = 'Gerando textos...'; }
+  if(st) st.textContent = '';
+  try{
+    const res = await fetch(API_BASE + '/desdobrador/ad-copy', {
+      method: 'POST',
+      headers: Object.assign({'Content-Type': 'application/json'}, authHeaders()),
+      body: JSON.stringify({
+        row_ids: ids, workspace_id: desdWorkspaceId,
+        copy_instructions: (document.getElementById('desdCopyInstructions') || {}).value || '',
+        regenerate: true,
+      }),
+    });
+    const data = await res.json().catch(() => ({}));
+    if(!res.ok) throw new Error(data.detail || 'backend recusou');
+    Object.keys(data.copies || {}).forEach(rid => {
+      const x = data.copies[rid];
+      if(x.copy) desdState.copies[rid] = { headline: x.copy.headline, primary_text: x.copy.primary_text, limits: x.limits, single_text: x.single_text, platform: x.platform };
+    });
+    if(data.warning && st) st.textContent = '⚠ ' + data.warning;
+    desdRenderCopyPanel();
+  }catch(e){
+    toast('✕ ' + (e.message || 'Falha ao gerar os textos'), 'er');
+  }
+  if(btn){ btn.disabled = false; btn.textContent = '✦ Gerar textos com IA'; }
+}
+
+// Só manda o que tem texto na tela; o resto o backend gera sozinho no envio.
+function desdCollectCopies(rowIds){
+  const out = {};
+  rowIds.forEach(rid => {
+    const c = desdState.copies[rid];
+    if(c && (c.primary_text || '').trim()) out[rid] = { headline: c.headline || '', primary_text: c.primary_text };
+  });
+  return out;
+}
