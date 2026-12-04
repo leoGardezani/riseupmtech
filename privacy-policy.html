@@ -125,10 +125,10 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
     <li>Google Sheets e Google Drive (<code>https://www.googleapis.com/auth/spreadsheets</code>, <code>drive.readonly</code>, <code>drive.file</code>)</li>
     <li>Meta Ads API — mediante token fornecido pelo usuário ou OAuth</li>
     <li>TikTok Ads API — mediante token fornecido pelo usuário</li>
-    <li>LinkedIn Ads API — mediante token fornecido pelo usuário</li>
-    <li>Pinterest Ads API — mediante token fornecido pelo usuário</li>
+    <li>LinkedIn Ads API — mediante OAuth (autorização do usuário na Plataforma) ou token fornecido pelo usuário (add-on)</li>
+    <li>Pinterest Ads API — mediante OAuth (autorização do usuário na Plataforma, escopo somente leitura <code>ads:read</code>) ou token fornecido pelo usuário (add-on)</li>
   </ul>
-  <p>No add-on, o acesso é utilizado exclusivamente para leitura de dados de desempenho de campanhas e escrita na planilha do usuário — nenhuma operação de criação, modificação ou exclusão de campanhas é feita pelo add-on. Na Plataforma, esse acesso é utilizado pra criar, configurar e gerenciar campanhas publicitárias diretamente nas plataformas listadas, sempre a partir de uma ação explícita sua.</p>
+  <p>No add-on, o acesso é utilizado exclusivamente para leitura de dados de desempenho de campanhas e escrita na planilha do usuário — nenhuma operação de criação, modificação ou exclusão de campanhas é feita pelo add-on. Na Plataforma, esse acesso é utilizado pra criar, configurar e gerenciar campanhas publicitárias diretamente nas plataformas listadas, sempre a partir de uma ação explícita sua. No Pinterest, a Plataforma usa apenas leitura de dados de anúncios (escopo <code>ads:read</code>): não cria, altera nem exclui nada na sua conta do Pinterest.</p>
 
   <div class="highlight">
     <strong>Uso limitado:</strong> O uso de dados obtidos via APIs do Google se restringe ao propósito declarado de cada produto e está em conformidade com a <a href="https://developers.google.com/terms/api-services-user-data-policy" target="_blank">Política de Dados do Usuário dos Serviços de API do Google</a>, incluindo os requisitos de Uso Limitado.
