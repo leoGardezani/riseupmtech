@@ -69,6 +69,7 @@ const _CONN_ACCOUNT_MOUNTS = [
   { platform: 'meta',       mountId: 'acctMount-meta-page_id',              field: 'page_id',              kindFilter: 'page' },
   { platform: 'meta',       mountId: 'acctMount-meta-instagram_account_id', field: 'instagram_account_id', kindFilter: 'instagram_account' },
   { platform: 'tiktok',     mountId: 'acctMount-tiktok', field: null,       kindFilter: null },
+  { platform: 'linkedin',   mountId: 'acctMount-linkedin', field: 'ad_account_id', kindFilter: 'ad_account' },
 ];
 const _pendingHtml = '<span style="font-family:var(--mono);font-size:9px;color:var(--warn);letter-spacing:.04em">conexão pendente</span>';
 // Guarda a última resposta de /connect/accounts/meta em escopo de módulo —
