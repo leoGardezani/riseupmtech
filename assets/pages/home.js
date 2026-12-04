@@ -6,6 +6,7 @@
     { key: 'tiktok',     name: 'TikTok Ads' },
     { key: 'linkedin',   name: 'LinkedIn Ads' },
     { key: 'pinterest',  name: 'Pinterest Ads' },
+    { key: 'spotify',    name: 'Spotify Ads' },
   ];
   const PAGE_META = {
     campanhas:   'Resultados, pacing e pipeline',
@@ -107,7 +108,7 @@
       { lbl: 'Planos de mídia', val: connR.ok || wsR.ok ? workspaces.length : '—', d: 'workspaces criados', feat: true },
       { lbl: 'Aguardando desdobramento', val: wsR.ok ? sum('queue') : '—', d: 'linhas sem criativo' },
       { lbl: 'Aguardando aprovação', val: wsR.ok ? sum('pending') : '—', d: 'criativos para revisar' },
-      { lbl: 'Conexões saudáveis', val: connR.ok ? connected + '/' + PLAT.length : '—', d: 'Google, Meta, TikTok, LinkedIn e Pinterest' },
+      { lbl: 'Conexões saudáveis', val: connR.ok ? connected + '/' + PLAT.length : '—', d: 'Google, Meta, TikTok, LinkedIn, Pinterest e Spotify' },
       { lbl: 'Papel na conta', val: connR.ok ? (canManage ? 'Gestor' : 'Leitura') : '—', d: canManage ? 'pode conectar contas' : 'conectar exige editor ou admin' },
       { lbl: 'Atualizado às', val: pad(now.getHours()) + ':' + pad(now.getMinutes()), d: 'dados carregados agora' },
     ];

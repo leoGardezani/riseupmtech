@@ -37,7 +37,7 @@ RU.ready = function(fn){
 // ── DADOS REAIS DE IMPLEMENTAÇÃO (GET /status/campaigns) ──
 // Cada linha vem da tabela de implementação do BigQuery, filtrada pelo workspace.
 // Nada aqui é de exemplo: sem workspace/sem linhas → listas vazias.
-RU.SOURCE_LABEL = { google: 'Google Ads', google_ads: 'Google Ads', googleads: 'Google Ads', meta: 'Meta Ads', facebook: 'Meta Ads', instagram: 'Meta Ads', tiktok: 'TikTok Ads', youtube: 'YouTube', linkedin: 'LinkedIn', pinterest: 'Pinterest', dv360: 'DV360' };
+RU.SOURCE_LABEL = { google: 'Google Ads', google_ads: 'Google Ads', googleads: 'Google Ads', meta: 'Meta Ads', facebook: 'Meta Ads', instagram: 'Meta Ads', tiktok: 'TikTok Ads', youtube: 'YouTube', linkedin: 'LinkedIn', pinterest: 'Pinterest', spotify: 'Spotify', dv360: 'DV360' };
 RU.normStatus = function(raw){
   // Ciclo de vida real da tabela de implementação (ver services/campaigns_engine.py):
   // in creation · ready to setup · created - campaign · created - campaign | adset ·
@@ -113,7 +113,7 @@ RU.initWorkspaceSelect = async function(selectEl, onChange){
 // Plataformas com integração real (as demais não aparecem como "conectáveis").
 const PLATS=[
   {name:'Google Drive',on:true,alwaysOn:true},
-  {name:'Google Ads',on:false},{name:'Meta Ads',on:false},{name:'TikTok Ads',on:false},{name:'LinkedIn Ads',on:false},{name:'Pinterest Ads',on:false},
+  {name:'Google Ads',on:false},{name:'Meta Ads',on:false},{name:'TikTok Ads',on:false},{name:'LinkedIn Ads',on:false},{name:'Pinterest Ads',on:false},{name:'Spotify Ads',on:false},
 ];
 // ── TABS ──
 function togglePanel(){
@@ -286,7 +286,7 @@ window.addEventListener('load', checkAuth);
 
 // ── CONEXÕES ────────────────────────────────────────────────────────────
 
-const PLATFORM_KEYS = { 'Google Ads': 'google_ads', 'Meta Ads': 'meta', 'TikTok Ads': 'tiktok', 'LinkedIn Ads': 'linkedin', 'Pinterest Ads': 'pinterest' };
+const PLATFORM_KEYS = { 'Google Ads': 'google_ads', 'Meta Ads': 'meta', 'TikTok Ads': 'tiktok', 'LinkedIn Ads': 'linkedin', 'Pinterest Ads': 'pinterest', 'Spotify Ads': 'spotify' };
 let connCompany = { company: '', can_manage: false, platforms: null, error: '' };
 
 async function renderConns() {
@@ -405,7 +405,7 @@ function onOAuthConnected(platform){
   // app quando clicou "Conectar").
   if(document.getElementById('connList')) renderConns();
   RU.oauthListeners.forEach(fn => { try{ fn(platform); }catch(e){ console.error(e); } });
-  const label = { google_ads: 'Google Ads', meta: 'Meta Ads', tiktok: 'TikTok Ads', linkedin: 'LinkedIn Ads', pinterest: 'Pinterest Ads' }[platform] || platform;
+  const label = { google_ads: 'Google Ads', meta: 'Meta Ads', tiktok: 'TikTok Ads', linkedin: 'LinkedIn Ads', pinterest: 'Pinterest Ads', spotify: 'Spotify Ads' }[platform] || platform;
   toast('✓ ' + label + ' conectado', 'ok');
 }
 
