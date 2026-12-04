@@ -4,6 +4,7 @@
     { key: 'google_ads', name: 'Google Ads' },
     { key: 'meta',       name: 'Meta Ads' },
     { key: 'tiktok',     name: 'TikTok Ads' },
+    { key: 'linkedin',   name: 'LinkedIn Ads' },
   ];
   const PAGE_META = {
     campanhas:   'Resultados, pacing e pipeline',
@@ -105,7 +106,7 @@
       { lbl: 'Planos de mídia', val: connR.ok || wsR.ok ? workspaces.length : '—', d: 'workspaces criados', feat: true },
       { lbl: 'Aguardando desdobramento', val: wsR.ok ? sum('queue') : '—', d: 'linhas sem criativo' },
       { lbl: 'Aguardando aprovação', val: wsR.ok ? sum('pending') : '—', d: 'criativos para revisar' },
-      { lbl: 'Conexões saudáveis', val: connR.ok ? connected + '/' + PLAT.length : '—', d: 'Google, Meta e TikTok' },
+      { lbl: 'Conexões saudáveis', val: connR.ok ? connected + '/' + PLAT.length : '—', d: 'Google, Meta, TikTok e LinkedIn' },
       { lbl: 'Papel na conta', val: connR.ok ? (canManage ? 'Gestor' : 'Leitura') : '—', d: canManage ? 'pode conectar contas' : 'conectar exige editor ou admin' },
       { lbl: 'Atualizado às', val: pad(now.getHours()) + ':' + pad(now.getMinutes()), d: 'dados carregados agora' },
     ];
@@ -153,7 +154,6 @@
       const badge = !connR.ok ? '<span class="badge b-gr">Sem dados</span>' : on ? '<span class="badge b-g">Conectado</span>' : '<span class="badge b-o">Não conectado</span>';
       return '<div class="h-conn"><b>' + p.name + '</b>' + badge + '</div>';
     });
-    connCards.push('<div class="h-conn"><b>LinkedIn Ads</b><span class="badge b-y">Em teste</span><small>DEVELOPMENT TIER</small></div>');
     connCards.push('<div class="h-conn"><b>Amazon Ads</b><span class="badge b-gr">Indisponível</span></div>');
     $('hConns').innerHTML = connCards.join('');
 
